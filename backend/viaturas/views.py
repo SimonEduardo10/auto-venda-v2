@@ -2,12 +2,14 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count
+from decimal import Decimal, InvalidOperation
+
 from .models import Viatura
 
 
-# 🏠 DASHBOARD
 @login_required
 def dashboard(request):
+
     total_viaturas = Viatura.objects.count()
     viaturas_recentes = Viatura.objects.all().order_by('-id')[:5]
 
@@ -24,77 +26,103 @@ def dashboard(request):
     })
 
 
-# 🔐 LOGIN
 def login_view(request):
 
     if request.method == 'POST':
-        username = request.POST['username']
-        password = request.POST['password']
+        username = request.POST.get('username')
+        password = request.POST.get('password')
 
         user = authenticate(request, username=username, password=password)
 
-        if user is not None:
+        if user:
             login(request, user)
             return redirect('dashboard')
-        else:
-            return render(request, 'viaturas/login.html', {
-                'error': 'Credenciais inválidas'
-            })
+
+        return render(request, 'viaturas/login.html', {
+            'error': 'Credenciais inválidas'
+        })
 
     return render(request, 'viaturas/login.html')
 
 
-# 🚪 LOGOUT
 def logout_view(request):
     logout(request)
     return redirect('login')
 
 
-# 📋 LISTAR
 @login_required
 def lista_viaturas(request):
-    viaturas = Viatura.objects.all()
+    viaturas = Viatura.objects.all().order_by('-id')
     return render(request, 'viaturas/lista.html', {'viaturas': viaturas})
 
 
-# ➕ ADICIONAR
 @login_required
 def adicionar_viatura(request):
 
     if request.method == 'POST':
-        Viatura.objects.create(
-            marca=request.POST['marca'],
-            modelo=request.POST['modelo'],
-            ano=request.POST['ano'],
-            preco=request.POST['preco']
-        )
-        return redirect('dashboard')
+
+        marca = request.POST.get('marca', '').strip()
+        modelo = request.POST.get('modelo', '').strip()
+        ano = request.POST.get('ano', '').strip()
+        preco = request.POST.get('preco', '').strip()
+
+        if not marca or not modelo or not ano or not preco:
+            return render(request, 'viaturas/form.html', {
+                'viatura': None,
+                'error': 'Preencha todos os campos'
+            })
+
+        try:
+            Viatura.objects.create(
+                marca=marca,
+                modelo=modelo,
+                ano=int(ano),
+                preco=Decimal(preco)
+            )
+
+        except (ValueError, InvalidOperation):
+            return render(request, 'viaturas/form.html', {
+                'viatura': None,
+                'error': 'Ano ou preço inválido'
+            })
+
+        return redirect('lista')
 
     return render(request, 'viaturas/form.html', {'viatura': None})
 
 
-# ✏️ EDITAR
 @login_required
 def editar_viatura(request, id):
+
     viatura = get_object_or_404(Viatura, id=id)
 
     if request.method == 'POST':
-        viatura.marca = request.POST['marca']
-        viatura.modelo = request.POST['modelo']
-        viatura.ano = request.POST['ano']
-        viatura.preco = request.POST['preco']
-        viatura.save()
-        return redirect('dashboard')
+
+        try:
+            viatura.marca = request.POST.get('marca')
+            viatura.modelo = request.POST.get('modelo')
+            viatura.ano = int(request.POST.get('ano'))
+            viatura.preco = Decimal(request.POST.get('preco'))
+
+            viatura.save()
+
+            return redirect('lista')
+
+        except (ValueError, InvalidOperation):
+            return render(request, 'viaturas/form.html', {
+                'viatura': viatura,
+                'error': 'Dados inválidos'
+            })
 
     return render(request, 'viaturas/form.html', {'viatura': viatura})
 
 
-# ❌ ELIMINAR (seguro)
 @login_required
 def eliminar_viatura(request, id):
+
     viatura = get_object_or_404(Viatura, id=id)
 
     if request.method == 'POST':
         viatura.delete()
 
-    return redirect('dashboard')
+    return redirect('lista')

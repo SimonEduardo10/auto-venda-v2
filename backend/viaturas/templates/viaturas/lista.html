@@ -1,15 +1,117 @@
-<h1>Lista de Viaturas</h1>
+{% extends 'viaturas/base.html' %}
 
-<a href="/add/">Adicionar Viatura</a>
+{% block content %}
 
-<hr>
+<style>
+.page-title{
+    font-weight:700;
+    margin-bottom:25px;
+    color:#0f172a;
+    text-align:center;
+}
 
-<ul>
-    {% for v in viaturas %}
-        <li>
-            {{ v.marca }} {{ v.modelo }}
-            | Ano: {{ v.ano }}
-            | Preço: {{ v.preco }}
-        </li>
-    {% endfor %}
-</ul>
+.card-table{
+    background:white;
+    padding:25px;
+    border-radius:16px;
+    box-shadow:0 6px 20px rgba(0,0,0,0.08);
+}
+
+.top-actions{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:15px;
+}
+
+.btn-back{
+    background:#0f172a;
+    color:white;
+    padding:8px 14px;
+    border-radius:10px;
+    text-decoration:none;
+}
+
+.btn-back:hover{
+    background:#1f2937;
+}
+
+.price-badge{
+    background:#2563eb;
+    color:white;
+    padding:6px 10px;
+    border-radius:20px;
+}
+</style>
+
+<div class="card-table">
+
+    <div class="top-actions">
+
+        <a href="{% url 'dashboard' %}" class="btn-back">
+            ⬅ Voltar Dashboard
+        </a>
+
+        <a href="{% url 'add' %}" class="btn btn-success">
+            ➕ Adicionar
+        </a>
+
+    </div>
+
+    <h3 class="page-title">🚗 Lista de Viaturas</h3>
+
+    <table class="table table-hover">
+
+        <thead class="table-dark">
+            <tr>
+                <th>Marca</th>
+                <th>Modelo</th>
+                <th>Ano</th>
+                <th>Preço</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for v in viaturas %}
+
+            <tr>
+                <td>{{ v.marca }}</td>
+                <td>{{ v.modelo }}</td>
+                <td>{{ v.ano }}</td>
+                <td>
+                    <span class="price-badge">
+                        {{ v.preco }} MZN
+                    </span>
+                </td>
+
+                <td>
+                    <a href="{% url 'edit' v.id %}" class="btn btn-warning btn-sm">
+                        ✏️ Editar
+                    </a>
+
+                    <form method="POST" action="{% url 'delete' v.id %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button class="btn btn-danger btn-sm"
+                                onclick="return confirm('Eliminar?')">
+                            ❌ Eliminar
+                        </button>
+                    </form>
+                </td>
+            </tr>
+
+            {% empty %}
+            <tr>
+                <td colspan="5" class="text-center">
+                    Nenhuma viatura encontrada
+                </td>
+            </tr>
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endblock %}

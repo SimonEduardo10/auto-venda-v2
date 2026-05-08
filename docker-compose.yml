@@ -13,6 +13,9 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+    ports:
+      - "5432:5432"
+
   web:
     build: ./backend
     container_name: django_app
