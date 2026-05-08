@@ -6,7 +6,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = 'django-insecure-=qn-bz8qz@=+ql8%^wds$*o5djel(#t=l7'
 
-DEBUG = True
+DEBUG = os.environ.get("DEBUG", "True") == "True"
 
 ALLOWED_HOSTS = [
     '127.0.0.1',
@@ -54,10 +54,7 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'autovenda.wsgi.application'
 
-# 🔥 BANCO CORRIGIDO (IMPORTANTE PARA EVITAR ERROS DE DECIMAL)
-import os
-import dj_database_url
-
+# DATABASE (CORRIGIDO)
 if os.environ.get("DATABASE_URL"):
     DATABASES = {
         'default': dj_database_url.config(
@@ -72,8 +69,6 @@ else:
             'NAME': BASE_DIR / 'db.sqlite3',
         }
     }
-
-
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
@@ -98,19 +93,3 @@ LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/login/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-from django.contrib.auth.models import User
-
-def create_default_user():
-    if not User.objects.filter(username="admin").exists():
-        User.objects.create_superuser(
-            username="admin",
-            email="admin@gmail.com",
-            password="12345678"
-        )
-
-# executa quando Django inicia
-try:
-    create_default_user()
-except:
-    pass
