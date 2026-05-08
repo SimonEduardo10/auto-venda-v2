@@ -98,3 +98,19 @@ LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/login/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+from django.contrib.auth.models import User
+
+def create_default_user():
+    if not User.objects.filter(username="admin").exists():
+        User.objects.create_superuser(
+            username="admin",
+            email="admin@gmail.com",
+            password="12345678"
+        )
+
+# executa quando Django inicia
+try:
+    create_default_user()
+except:
+    pass
